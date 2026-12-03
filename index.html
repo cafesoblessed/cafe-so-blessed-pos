@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cafe So Blessed POS</title>
 <style>
 *{box-sizing:border-box}
@@ -14,26 +14,37 @@ header p{margin:5px 0 0;font-size:12px}
 main{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto}
 h2{font-size:18px;margin:8px 0 12px}
 .categories{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
-.categories button,.product button,.action{border:0;border-radius:9px;padding:10px;background:#e9dfd3;color:#493629;font-weight:bold;cursor:pointer}
+button{cursor:pointer;border:0;border-radius:9px;padding:10px;font-weight:bold}
+.categories button,.product button{background:#e9dfd3;color:#493629}
 .categories button.active{background:#493629;color:white}
 .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px}
 .product{background:white;border:1px solid #eadfd3;border-radius:12px;padding:12px}
 .product strong{display:block;margin-bottom:9px;font-size:14px}
-.product button{display:block;width:100%;margin-top:6px;background:#f1e8df}
-.product button:active,.action:active{opacity:.7}
-.panel{background:white;border:1px solid #eadfd3;border-radius:13px;padding:15px;height:fit-content}
+.product button{display:block;width:100%;margin-top:6px}
+.panel,.report-card{background:white;border:1px solid #eadfd3;border-radius:13px;padding:15px}
 .cart-item{border-bottom:1px solid #eee;padding:10px 0;font-size:14px}
-.cart-item .line{display:flex;justify-content:space-between;gap:8px}
+.line{display:flex;justify-content:space-between;gap:8px}
 .qty{display:flex;align-items:center;gap:8px;margin-top:7px}
-.qty button{border:0;background:#eee;border-radius:6px;padding:5px 10px}
+.qty button{background:#eee;padding:5px 10px}
 .total{font-size:20px;font-weight:bold;display:flex;justify-content:space-between;margin:15px 0}
 label{display:block;font-size:13px;margin:12px 0 5px}
-input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;font-size:15px;background:white}
 .action{width:100%;background:#493629;color:white;margin-top:10px;padding:13px}
 .secondary{background:#e9dfd3;color:#493629}
 .empty{color:#888;font-size:14px;padding:15px 0}
 .note{font-size:11px;color:#888;margin-top:10px}
-@media(max-width:750px){main{grid-template-columns:1fr;padding:10px}.panel{order:2}.menu{order:1}}
+.reports{max-width:1200px;margin:0 auto;padding:0 16px 25px}
+.report-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.report-card small{color:#777}
+.report-card strong{display:block;font-size:20px;margin-top:8px}
+.history-item{border-bottom:1px solid #eee;padding:12px 0;font-size:13px}
+.history-item p{margin:5px 0;color:#666;white-space:pre-line}
+.history-head{display:flex;justify-content:space-between;gap:8px}
+@media(max-width:750px){
+ main{grid-template-columns:1fr;padding:10px}
+ .reports{padding:0 10px 20px}
+ .report-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -58,72 +69,113 @@ input,select{width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;fon
 <select id="payment">
 <option>Cash</option>
 <option>GCash</option>
-<option>Maya</option>
 </select>
 
+<div id="cashArea">
 <label>Cash Received</label>
 <input id="cash" type="number" min="0" placeholder="Enter amount received">
-
 <div class="total" style="font-size:16px">
 <span>Change</span><span id="change">₱0.00</span>
+</div>
 </div>
 
 <button class="action" onclick="checkout()">CHECKOUT</button>
 <button class="action secondary" onclick="clearCart()">CLEAR ORDER</button>
-<p class="note">Sales are currently saved on this device only.</p>
+<p class="note">Sales are saved in this browser on this device.</p>
 </section>
 </main>
 
+<section class="reports">
+<h2>Daily Sales Report</h2>
+<div class="panel">
+<label>Select Date</label>
+<input type="date" id="reportDate">
+<div class="report-grid">
+<div class="report-card">
+<small>Total Sales</small>
+<strong id="dailyTotal">₱0.00</strong>
+</div>
+<div class="report-card">
+<small>Cash Sales</small>
+<strong id="cashTotal">₱0.00</strong>
+</div>
+<div class="report-card">
+<small>GCash Sales</small>
+<strong id="gcashTotal">₱0.00</strong>
+</div>
+</div>
+<div class="report-card">
+<small>Total Transactions</small>
+<strong id="transactionCount">0</strong>
+</div>
+</div>
+
+<h2 style="margin-top:22px">Sales History</h2>
+<div class="panel">
+<div id="history"><div class="empty">No sales recorded for this date.</div></div>
+</div>
+<p class="note">Daily report and history show transactions saved in this browser.</p>
+</section>
+
 <script>
 const menu = {
-"Coffee": [
+"Coffee":[
 ["Americano",80,90],["Cafe Latte",110,130],["Mocha",130,150],
 ["Salted Caramel",120,140],["Dirty Matcha",130,150],
 ["Spanish Latte",130,150],["Biscoff Latte",140,160],
 ["Caramel Macchiato",130,150],["CSB Signature Coffee",130,150],
 ["Seasalt Spanish Latte",130,140]
 ],
-"Hot Coffee": [
+"Hot Coffee":[
 ["Americano",70,80],["Cafe Latte",90,110],["Mocha",110,130],
 ["Spanish Latte",110,130],["Caramel Macchiato",120,140]
 ],
-"Non-Coffee": [
+"Non-Coffee":[
 ["Strawberry Latte",110,130],["Blueberry Latte",110,130],
 ["Oreo Latte",120,140],["Matcha Latte",130,150],
 ["Strawberry Matcha",130,150],["Biscoff Latte",140,160],
 ["Matcha Oreo Latte",130,150],["Choco Nella",120,140]
 ],
-"Frappe": [
+"Frappe":[
 ["Java Chips",150,180],["Oreo Frappe",130,150],
 ["Biscoff Frappe",150,180],["Salted Caramel",130,150],
 ["Matcha Frappe",130,150]
 ],
-"Lemonade": [
+"Lemonade":[
 ["Classic Lemonade",80,90],["Lemon Yakult",90,100],
 ["Strawberry Lemonade",90,100],["Blueberry Lemonade",90,100]
 ],
-"Soda": [
+"Soda":[
 ["Strawberry Soda",70,90],["Blueberry Soda",70,90]
 ],
-"Fruit Shake": [
+"Fruit Shake":[
 ["Banana",90,110],["Choco Banana",90,110],
 ["Dragonfruit",110,120],["Mango",110,120]
 ],
-"Snacks": [
-["Flavored Fries - Sour Cream",50],["Flavored Fries - Barbecue",50],
+"Snacks":[
+["Flavored Fries - Sour Cream",50],
+["Flavored Fries - Barbecue",50],
 ["Messy Fries",70],["Nachos Overload",70],
 ["Club Sandwich",70],["Hungarian Sausage",70]
 ],
-"Add-ons": [
+"Add-ons":[
 ["Popping Boba",10],["Nata",10],
 ["Extra Shot",25],["Cold Foam",25],["Seasalt Foam",30]
 ]
 };
 
-let cart = [];
-let activeCategory = Object.keys(menu)[0];
+let cart=[];
+let activeCategory=Object.keys(menu)[0];
+const peso=n=>"₱"+Number(n).toFixed(2);
 
-const peso = n => "₱" + Number(n).toFixed(2);
+function today(){
+ const d=new Date();
+ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+
+function getSales(){
+ return JSON.parse(localStorage.getItem("csb_sales")||"[]");
+}
 
 function renderCategories(){
  const el=document.getElementById("categories");
@@ -132,7 +184,11 @@ function renderCategories(){
   const b=document.createElement("button");
   b.textContent=category;
   b.className=category===activeCategory?"active":"";
-  b.onclick=()=>{activeCategory=category;renderCategories();renderProducts()};
+  b.onclick=()=>{
+   activeCategory=category;
+   renderCategories();
+   renderProducts();
+  };
   el.appendChild(b);
  });
 }
@@ -149,8 +205,7 @@ function renderProducts(){
   card.appendChild(title);
 
   if(large!==undefined){
-   const sizes=activeCategory==="Hot Coffee"
-    ?["12 oz","14 oz"]:["16 oz","22 oz"];
+   const sizes=activeCategory==="Hot Coffee"?["12 oz","14 oz"]:["16 oz","22 oz"];
    [small,large].forEach((price,i)=>{
     const b=document.createElement("button");
     b.textContent=sizes[i]+" · "+peso(price);
@@ -220,11 +275,11 @@ function changeQty(index,amount){
 }
 
 function updateChange(){
+ const payment=document.getElementById("payment").value;
  const total=totalAmount();
  const cash=Number(document.getElementById("cash").value)||0;
- const payment=document.getElementById("payment").value;
- document.getElementById("change").textContent=
-  peso(payment==="Cash"?Math.max(0,cash-total):0);
+ document.getElementById("cashArea").style.display=payment==="Cash"?"block":"none";
+ document.getElementById("change").textContent=peso(Math.max(0,cash-total));
 }
 
 document.getElementById("cash").addEventListener("input",updateChange);
@@ -262,25 +317,71 @@ function checkout(){
   change:payment==="Cash"?cash-total:0
  };
 
- const sales=JSON.parse(localStorage.getItem("csb_sales")||"[]");
+ const sales=getSales();
  sales.push(sale);
  localStorage.setItem("csb_sales",JSON.stringify(sales));
 
- alert(
-  "Order completed!\n\n"+
-  "Total: "+peso(total)+"\n"+
-  "Payment: "+payment+
-  (payment==="Cash"?"\nChange: "+peso(cash-total):"")
- );
+ alert("Order completed!\n\nTotal: "+peso(total)+"\nPayment: "+payment+
+  (payment==="Cash"?"\nChange: "+peso(cash-total):""));
 
  cart=[];
  document.getElementById("cash").value="";
  renderCart();
+ renderReport();
 }
+
+function renderReport(){
+ const selected=document.getElementById("reportDate").value||today();
+ const sales=getSales().filter(s=>s.date&&s.date.slice(0,10)===selected);
+
+ const total=sales.reduce((sum,s)=>sum+Number(s.total||0),0);
+ const cash=sales.filter(s=>s.payment==="Cash")
+  .reduce((sum,s)=>sum+Number(s.total||0),0);
+ const gcash=sales.filter(s=>s.payment==="GCash")
+  .reduce((sum,s)=>sum+Number(s.total||0),0);
+
+ document.getElementById("dailyTotal").textContent=peso(total);
+ document.getElementById("cashTotal").textContent=peso(cash);
+ document.getElementById("gcashTotal").textContent=peso(gcash);
+ document.getElementById("transactionCount").textContent=sales.length;
+
+ const history=document.getElementById("history");
+ history.innerHTML="";
+ if(!sales.length){
+  history.innerHTML='<div class="empty">No sales recorded for this date.</div>';
+  return;
+ }
+
+ sales.slice().reverse().forEach(s=>{
+  const item=document.createElement("div");
+  item.className="history-item";
+  const head=document.createElement("div");
+  head.className="history-head";
+  const date=document.createElement("strong");
+  date.textContent=new Date(s.date).toLocaleTimeString([],{
+   hour:"2-digit",minute:"2-digit"
+  });
+  const amount=document.createElement("strong");
+  amount.textContent=peso(s.total);
+  head.append(date,amount);
+
+  const details=document.createElement("p");
+  details.textContent=
+   (s.items||[]).map(i=>i.qty+" × "+i.name).join("\n")+
+   "\nPayment: "+s.payment;
+
+  item.append(head,details);
+  history.appendChild(item);
+ });
+}
+
+document.getElementById("reportDate").value=today();
+document.getElementById("reportDate").addEventListener("change",renderReport);
 
 renderCategories();
 renderProducts();
 renderCart();
+renderReport();
 </script>
 </body>
 </html>
