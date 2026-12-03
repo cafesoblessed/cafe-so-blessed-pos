@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cafe So Blessed POS</title>
+<style>
+:root {
+  --brown:#593d2e;
+  --cream:#f8f4ed;
+  --tan:#e9dfd1;
+  --white:#fff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:var(--cream);
+  color:#38291f;
+}
+header{
+  background:var(--brown);
+  color:white;
+  padding:20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header h2{margin:0;font-size:21px}
+header small{color:#eadaca}
+main{
+  display:grid;
+  grid-template-columns:1fr 360px;
+  gap:20px;
+  padding:20px;
+}
+h3{margin-top:8px}
+.tabs{display:flex;gap:10px;margin:15px 0}
+.tabs button,.action{
+  border:0;
+  padding:12px 18px;
+  border-radius:10px;
+  background:var(--tan);
+  color:var(--brown);
+  font-weight:bold;
+  cursor:pointer;
+}
+.tabs button.active,.action{
+  background:var(--brown);
+  color:white;
+}
+.menu{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
+  gap:12px;
+}
+.product{
+  background:white;
+  border-radius:14px;
+  padding:16px;
+  cursor:pointer;
+  border:1px solid #eee4d8;
+}
+.product:active{transform:scale(.98)}
+.product h4{margin:5px 0 12px}
+.price{font-weight:bold;color:var(--brown)}
+.order{
+  background:white;
+  border-radius:16px;
+  padding:18px;
+  height:fit-content;
+  position:sticky;
+  top:15px;
+}
+.cart-item{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  border-bottom:1px solid #eee;
+  padding:12px 0;
+}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{
+  border:0;
+  background:var(--tan);
+  border-radius:6px;
+  padding:5px 9px;
+}
+.total{
+  display:flex;
+  justify-content:space-between;
+  font-size:20px;
+  font-weight:bold;
+  margin:20px 0;
+}
+.action{width:100%;font-size:16px}
+select{
+  width:100%;
+  padding:12px;
+  border:1px solid var(--tan);
+  border-radius:9px;
+  margin:8px 0 14px;
+  background:white;
+}
+.empty{color:#998b7d;text-align:center;padding:30px 0}
+@media(max-width:750px){
+  main{grid-template-columns:1fr;padding:12px}
+  .order{position:static}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h2>cafe so blessed</h2>
+    <small>Point of Sale System</small>
+  </div>
+  <strong>☕ POS</strong>
+</header>
+
+<main>
+<section>
+  <h3>Menu</h3>
+  <div class="tabs">
+    <button class="active" onclick="showMenu('All',this)">All</button>
+    <button onclick="showMenu('Drinks',this)">Drinks</button>
+    <button onclick="showMenu('Food',this)">Food</button>
+  </div>
+  <div class="menu" id="menu"></div>
+</section>
+
+<section class="order">
+  <h3>Current Order</h3>
+  <div id="cart"><div class="empty">No items yet</div></div>
+  <div class="total">
+    <span>Total</span>
+    <span id="total">₱0.00</span>
+  </div>
+  <label>Payment Method</label>
+  <select id="payment">
+    <option>Cash</option>
+    <option>GCash</option>
+    <option>Maya</option>
+  </select>
+  <div id="cashArea">
+    <label>Cash Received</label>
+    <input id="cash" type="number" placeholder="Enter amount"
+      style="width:100%;padding:12px;border:1px solid #e9dfd1;border-radius:9px;margin:8px 0">
+    <p>Change: <strong id="change">₱0.00</strong></p>
+  </div>
+  <button class="action" onclick="checkout()">Complete Sale</button>
+  <button class="action" onclick="clearCart()" style="margin-top:8px;background:#ddd;color:#593d2e">Clear Order</button>
+</section>
+</main>
+
+<script>
+const products = [
+ {name:"Iced Matcha Oreo Latte 16 oz",price:130,category:"Drinks"},
+ {name:"Iced Matcha Oreo Latte 22 oz",price:150,category:"Drinks"},
+ {name:"Classic Lemon Tea",price:70,category:"Drinks"},
+ {name:"Strawberry Tea",price:70,category:"Drinks"},
+ {name:"Honey Lemon Green Tea",price:70,category:"Drinks"},
+ {name:"Club Sandwich",price:70,category:"Food"},
+ {name:"Messy Fries",price:70,category:"Food"},
+ {name:"Hungarian Sausage",price:70,category:"Food"},
+ {name:"Nachos Overload",price:70,category:"Food"},
+ {name:"Chicken Burger",price:100,category:"Food"}
+];
+
+let cart = [];
+let filter = "All";
+
+function money(n){
+ return "₱"+Number(n).toFixed(2);
+}
+
+function showMenu(category,button){
+ filter=category;
+ document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderMenu();
+}
+
+function renderMenu(){
+ const list=products.filter(p=>filter==="All"||p.category===filter);
+ document.getElementById("menu").innerHTML=list.map(p=>`
+  <div class="product" onclick="addItem('${p.name.replace(/'/g,"\\'")}')">
+   <h4>${p.name}</h4>
+   <div class="price">${money(p.price)}</div>
+  </div>
+ `).join("");
+}
+
+function addItem(name){
+ const p=products.find(x=>x.name===name);
+ const item=cart.find(x=>x.name===name);
+ if(item)item.qty++;
+ else cart.push({...p,qty:1});
+ renderCart();
+}
+
+function changeQty(name,amount){
+ const item=cart.find(x=>x.name===name);
+ if(!item)return;
+ item.qty+=amount;
+ cart=cart.filter(x=>x.qty>0);
+ renderCart();
+}
+
+function getTotal(){
+ return cart.reduce((sum,item)=>sum+item.price*item.qty,0);
+}
+
+function renderCart(){
+ const el=document.getElementById("cart");
+ if(!cart.length){
+  el.innerHTML='<div class="empty">No items yet</div>';
+ }else{
+  el.innerHTML=cart.map(item=>`
+   <div class="cart-item">
+    <div>
+     <strong>${item.name}</strong><br>
+     <small>${money(item.price)} each</small>
+    </div>
+    <div class="qty">
+     <button onclick="changeQty('${item.name.replace(/'/g,"\\'")}',-1)">−</button>
+     ${item.qty}
+     <button onclick="changeQty('${item.name.replace(/'/g,"\\'")}',1)">+</button>
+    </div>
+   </div>
+  `).join("");
+ }
+ document.getElementById("total").textContent=money(getTotal());
+ updateChange();
+}
+
+function updateChange(){
+ const received=Number(document.getElementById("cash").value)||0;
+ document.getElementById("change").textContent=money(Math.max(0,received-getTotal()));
+}
+
+document.getElementById("cash").addEventListener("input",updateChange);
+document.getElementById("payment").addEventListener("change",function(){
+ document.getElementById("cashArea").style.display=this.value==="Cash"?"block":"none";
+});
+
+function clearCart(){
+ if(!cart.length)return;
+ if(confirm("Clear this order?")){
+  cart=[];
+  renderCart();
+ }
+}
+
+function checkout(){
+ if(!cart.length){
+  alert("Please add items first.");
+  return;
+ }
+ const total=getTotal();
+ const method=document.getElementById("payment").value;
+ const received=Number(document.getElementById("cash").value)||0;
+
+ if(method==="Cash"&&received<total){
+  alert("Cash received is not enough.");
+  return;
+ }
+
+ const sale={
+  date:new Date().toLocaleString(),
+  items:cart.map(x=>({...x})),
+  total,
+  payment:method,
+  cash:method==="Cash"?received:null,
+  change:method==="Cash"?received-total:null
+ };
+
+ const sales=JSON.parse(localStorage.getItem("csb_sales")||"[]");
+ sales.push(sale);
+ localStorage.setItem("csb_sales",JSON.stringify(sales));
+
+ alert("Sale completed!\nTotal: "+money(total)+
+  (method==="Cash"?"\nChange: "+money(received-total):""));
+
+ cart=[];
+ document.getElementById("cash").value="";
+ renderCart();
+}
+
+renderMenu();
+renderCart();
+</script>
+</body>
+</html>
